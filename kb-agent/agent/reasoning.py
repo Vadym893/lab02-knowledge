@@ -58,7 +58,8 @@ def get_client() -> genai.Client:
     """Лінива ініціалізація: тести без мережі імпортують модуль без ключа."""
     global _client
     if _client is None:
-        _client = genai.Client()  # читає GEMINI_API_KEY з оточення
+        _client = genai.Client(  # читає GEMINI_API_KEY з оточення; повтори при 429/503
+            http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=6, initial_delay=5, max_delay=60)))
     return _client
 
 
