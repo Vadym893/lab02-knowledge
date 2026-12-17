@@ -1,0 +1,21 @@
+== 2. Інкрементна індексація
+--- 2.1 первинна (--rebuild)
+vault: /mnt/c/Users/makcv/Documents/kb-vault
+index: added 17, updated 0, unchanged 0, deleted 0, chunks written 70
+collection 'obsidian_kb': 70 chunks, embedding calls: 17, time: 7.8 s
+--- 2.2 повторна без змін
+vault: /mnt/c/Users/makcv/Documents/kb-vault
+index: added 0, updated 0, unchanged 17, deleted 0, chunks written 0
+collection 'obsidian_kb': 70 chunks, embedding calls: 0, time: 0.1 s
+--- 2.3 після редагування нотатки «Складений індекс»
+vault: /mnt/c/Users/makcv/Documents/kb-vault
+index: added 0, updated 1, unchanged 16, deleted 0, chunks written 5
+collection 'obsidian_kb': 71 chunks, embedding calls: 1, time: 0.6 s
+--- 2.4 після видалення нотатки «Денормалізація»
+vault: /mnt/c/Users/makcv/Documents/kb-vault
+index: added 0, updated 0, unchanged 16, deleted 1, chunks written 0
+collection 'obsidian_kb': 67 chunks, embedding calls: 0, time: 0.1 s
+--- 2.5 відновлення сховища
+vault: /mnt/c/Users/makcv/Documents/kb-vault
+index: added 1, updated 1, unchanged 15, deleted 0, chunks written 8
+collection 'obsidian_kb': 70 chunks, embedding calls: 2, time: 1.0 s

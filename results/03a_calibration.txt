@@ -1,0 +1,28 @@
+== 3a. Калібрування порогу
+query | тип | ранг | найкраща відстань
+Чи можна зберігати кілька телефонів студента в одній клітинці через кому? | у базі | 1 | 0.281
+Чому назву курсу доводиться змінювати в багатьох рядках таблиці записів на курси? | у базі | 1 | 0.298
+Телефон відділу зберігається в таблиці працівників — що з цим не так? | у базі | 1 | 0.229
+Коли таблиця в 3НФ ще має аномалії через ключі, що перекриваються? | у базі | 2 | 0.156
+Коли варто дублювати лічильник коментарів у таблиці постів? | у базі | 1 | 0.299
+Чому індекс не прискорив запит з LIKE і як це виправити? | у базі | 1 | 0.202
+У якому порядку ставити стовпці в індексі на кілька полів? | у базі | 1 | 0.2
+Як зробити, щоб запит читав лише індекс без звернення до таблиці? | у базі | 2 | 0.225
+Що гарантує, що після COMMIT зміни не зникнуть при збої сервера? | у базі | 1 | 0.211
+Який рівень ізоляції використовується в PostgreSQL за замовчуванням? | у базі | 1 | 0.173
+Транзакція двічі прочитала той самий рядок і отримала різні значення — як це називається? | у базі | 1 | 0.202
+Навіщо PostgreSQL потрібен VACUUM? | у базі | 1 | 0.188
+Як дізнатися фактичний час виконання кожного вузла плану? | у базі | 1 | 0.3
+ORM робить тисячу однакових SELECT у циклі — що це за проблема? | у базі | 1 | 0.201
+Скільки разів сервіс повторює оплату після помилки серіалізації? | у базі | 1 | 0.261
+Який рецепт борщу? | поза базою | — | 0.476
+Як налаштувати Kubernetes Ingress? | поза базою | — | 0.476
+Хто виграв чемпіонат світу з футболу 2022 року? | поза базою | — | 0.502
+
+max відстань правильних (ранг 1): 0.3
+min відстань запитів поза базою: 0.476
+діапазони не перетинаються; поріг KB_MAX_DISTANCE = 0.388
+записано в .env
+--- повторне оцінювання з новим порогом
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/embed_content_free_tier_requests, limit: 100, model: gemini-embedding-1.0, description: Embed content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 55.363769359s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Embed content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/embed_content_free_tier_requests', 'quotaId': 'EmbedContentRequestsPerMinutePerUserPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-embedding-1.0', 'location': 'global'}, 'quotaValue': '100'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '55s'}]}}
