@@ -36,4 +36,4 @@ tests/test_vault.py::test_split_by_headings PASSED                       [ 92%]
 tests/test_vault.py::test_chunk_context_and_ids PASSED                   [ 96%]
 tests/test_vault.py::test_long_section_is_split PASSED                   [100%]
 
-============================== 28 passed in 3.73s ==============================
+============================== 28 passed in 3.16s ==============================

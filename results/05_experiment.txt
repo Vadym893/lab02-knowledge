@@ -1,823 +1,354 @@
 == 5. Експеримент: oneshot / rag / agent
 
 ########## A | oneshot | Який рівень ізоляції транзакцій використовує PostgreSQL за замовчуванням?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 31, in main
-    print(one_shot_answer(args.goal))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 24, in one_shot_answer
-    response = get_client().models.generate_content(model=MODEL, contents=goal)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m51.940654153s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.8-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30471s'}]}}
+За замовчуванням PostgreSQL використовує рівень ізоляції транзакцій **Read Committed** (Читання фіксованих даних).
+
+Це означає, що:
+1. Транзакція бачить лише ті дані, які були зафіксовані (committed) до моменту початку її виконання. Вона ніколи не бачить "брудних" читань (dirty reads) незафіксованих даних, які змінюють інші паралельні транзакції.
+2. Проте, якщо інша транзакція змінить і зафіксує дані *під час* виконання поточної транзакції, то при повторному запиті поточна транзакція побачить ці нові зміни. Це явище відоме як неповторюване читання (non-repeatable read) або фантомне читання (phantom read).
+
+*Примітка:* Загалом у SQL стандарті визначено 4 рівні ізоляції, і PostgreSQL підтримує їх усі: Read Uncommitted (на практиці працює як Read Committed), Read Committed, Repeatable Read та Serializable. Але за замовчуванням завжди встановлено саме **Read Committed**.
+
+[one-shot] LLM calls: 1, time: 1.97 s
 
 ########## A | rag | Який рівень ізоляції транзакцій використовує PostgreSQL за замовчуванням?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 37, in main
-    print(rag_answer(args.goal, tools))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 33, in rag_answer
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m45.201427664s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.8-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30465s'}]}}
+Read Committed є рівнем за замовчуванням у PostgreSQL [[Рівні ізоляції#Read Committed]].
+
+[rag] LLM calls: 1, embedding calls: 1, time: 0.93 s
 
 ########## A | agent | Який рівень ізоляції транзакцій використовує PostgreSQL за замовчуванням?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 42, in main
-    state = run_agent(args.goal, tools, max_steps=args.max_steps)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/loop.py", line 64, in run_agent
-    decision = decide(state.goal, state.observations, state.step, max_steps)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/reasoning.py", line 91, in get_decision
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m38.858557342s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30458s'}]}}
+
+STEP 1
+  ACTION: search_knowledge {'query': 'рівень ізоляції транзакцій PostgreSQL за замовчуванням'}
+  DECISION: Шукаю інформацію про рівень ізоляції транзакцій у PostgreSQL за замовчуванням.
+  OBSERVATION: <fragment source="[[Рівні ізоляції#Read Committed]]" path="Транзакції/Рівні ізоляції.md" distance="0.169"> ... (1367 chars)
+
+STEP 2
+  ACTION: finish {'answer': 'У PostgreSQL рівнем ізоляції транзакцій за замовчуванням є Read Committed [[Рівні ізоляції#Read Committed]]. При цьому кожен оператор SELECT бачить знімок даних на момент початку саме цього оператора [[Рівні ізоляції#Read Committed]].'}
+  DECISION: Знайдено достатньо інформації у базі знань для відповіді на запитання.
+
+FINAL ANSWER:
+У PostgreSQL рівнем ізоляції транзакцій за замовчуванням є Read Committed [[Рівні ізоляції#Read Committed]]. При цьому кожен оператор SELECT бачить знімок даних на момент початку саме цього оператора [[Рівні ізоляції#Read Committed]].
+
+[agent] steps: 2, LLM calls: 2, embedding calls: 1, stop: finish, time: 1.85 s
+trace saved: traces/trace_20261217_004801.json
 
 ########## B | oneshot | Чому індекс не прискорив запит з LIKE і як це виправити?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 31, in main
-    print(one_shot_answer(args.goal))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 24, in one_shot_answer
-    response = get_client().models.generate_content(model=MODEL, contents=goal)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m32.441080077s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30452s'}]}}
+Ситуація, коли ви створили індекс, але запит із `LIKE` все одно працює повільно (використовується повне сканування таблиці — **Table Full Scan**), є дуже поширеною.
+
+Ось основні причини, чому так відбувається, і способи це виправити.
+
+---
+
+### Чому індекс не спрацював?
+
+1. **Знак відсотка `%` на початку рядка (`LIKE '%text'`)**
+   Це найголовніша причина. Звичайний B-Tree індекс працює за принципом словника (або телефонної книги). Він знає, з чого починаються слова. Якщо ви шукаєте `%text`, база даних не знає, які символи можуть стояти на початку, тому вона змушена перевіряти *кожний* рядок.
+   *Індекс працює тільки для `LIKE 'text%'` (пошук за префіксом).*
+
+2. **Регістрозалежність (Collation)**
+   Якщо регістр у базі даних відрізняється від регістру запиту (наприклад, база у форматі `utf8_bin`, а ви шукаєте без урахування регістру), СУБД може застосувати функцію зниження регістру до колонок (`LOWER(column)`), що автоматично «вбиває» стандартний індекс.
+
+3. **Типи даних (Неявне перетворення)**
+   Якщо ви шукаєте числове поле за допомогою рядка (або навпаки), наприклад: `WHERE id_code LIKE '123%'`, де `id_code` — це `INT` або `BIGINT`, СУБД буде конвертувати числа в рядки «на льоту» для кожного рядка, що робить індекс марним.
+
+4. **Малий обсяг таблиці**
+   Якщо в таблиці всього кількасот або кілька тисяч рядків, оптимізатор запитів сам вирішує, що повне сканування таблиці буде швидшим, ніж читання індексу і подальше звернення до таблиці. У цьому випадку СУБД «права», і індекс просто не потрібен.
+
+5. **Використання функцій на колонці**
+   Якщо ви пишете `WHERE LOWER(name) LIKE 'john%'`, звичайний індекс на колонку `name` не допоможе, бо індексується оригінальне значення, а не його нижній регістр.
+
+---
+
+### Як це виправити? (Рішення)
+
+#### 1. Змініть напрямок пошуку (якщо можливо)
+Якщо вам потрібно шукати лише за входженням на початку рядка, приберіть `%` на початку:
+* **Повільно:** `WHERE name LIKE '%john%'`
+* **Швидко:** `WHERE name LIKE 'john%'`
+
+#### 2. Використайте повнотекстовий пошук (Full-Text Search) — *Найкраще рішення для `%text%`*
+Якщо вам дійсно потрібно шукати підрядок у будь-якій частині тексту (наприклад, у статтях чи коментарях), звичайні індекси не допоможуть. Потрібно створити **Full-Text Index**:
+* **MySQL:** `ALTER TABLE users ADD FULLTEXT(bio);`
+  Запит: `WHERE MATCH(bio) AGAINST('john' IN BOOLEAN MODE);`
+* **PostgreSQL:** Використовуйте `GIN`-індекси та `tsvector`.
+
+#### 3. Створіть функціональний індекс (Functional Index)
+Якщо ви часто шукаєте без урахування регістру, створіть індекс за функцією:
+* **PostgreSQL:**
+  `CREATE INDEX idx_users_lower_name ON users ((LOWER(name)));`
+  І запит: `WHERE LOWER(name) LIKE 'john%';`
+
+#### 4. Додаткові індекси для PostgreSQL (trigram)
+У PostgreSQL є потужне розширення `pg_trgm`, яке дозволяє прискорити пошук через `LIKE` та `ILIKE` навіть із відсотками з обох боків (`'%text%'`).
+* **Як увімкнути:**
+  ```sql
+  CREATE EXTENSION pg_trgm;
+  CREATE INDEX idx_users_name_trgm ON users USING gin (name gin_trgm_ops);
+  ```
+  Після цього запити типу `WHERE name LIKE '%john%' почнуть літати`.
+
+#### 5. Перевірте типи даних
+Переконайтеся, що колонка, яку ви шукаєте, має текстовий тип (`VARCHAR`, `TEXT`), якщо ви шукаєте по тексту, і тип збігається з тим, що ви передаєте в запиті.
+
+### Підсумок:
+Для швидкого `LIKE '%text%'` використовуйте **Full-Text Search** або **Trigram-індекси** (в Postgres). Для звичайного `LIKE 'text%'` достатньо звичайного **B-Tree індексу** і відсутності функцій над колонкою в умовах пошуку.
+
+[one-shot] LLM calls: 1, time: 4.04 s
 
 ########## B | rag | Чому індекс не прискорив запит з LIKE і як це виправити?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 37, in main
-    print(rag_answer(args.goal, tools))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 34, in rag_answer
-    model=MODEL, contents=build_rag_prompt(goal, tools))
-                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 29, in build_rag_prompt
-    return RAG_TEMPLATE.format(fragments=tools.search_knowledge(goal), question=goal)
-                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/kb/tools.py", line 20, in search_knowledge
-    hits = self.store.search(query, self.top_k, tag)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/kb/store.py", line 76, in search
-    query_embeddings=[self.embedder.embed_query(query)],
-                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/kb/embedder.py", line 50, in embed_query
-    return self._embed([text], "RETRIEVAL_QUERY")[0]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/kb/embedder.py", line 38, in _embed
-    response = self._client.models.embed_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6006, in embed_content
-    return self._embed_content(model=model, contents=contents, config=config)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4826, in _embed_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/embed_content_free_tier_requests, limit: 100, model: gemini-embedding-1.0, description: Embed content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 26.007919541s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Embed content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/embed_content_free_tier_requests', 'quotaId': 'EmbedContentRequestsPerMinutePerUserPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-embedding-1.0'}, 'quotaValue': '100'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '26s'}]}}
+Звичайний B-tree індекс не прискорює запит із шаблоном, що має символ `%` на початку (`%енко`), тому що B-tree впорядковує рядки за першими символами, а для такого шаблону перші символи невідомі, через що не можна визначити діапазон ключів і невідомо, з якої гілки дерева починати пошук [[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку]], [[Індекс і LIKE#Індекс і LIKE]]. Другою причиною є правило порівняння (collation): якщо база створена не з локаллю C, B-tree не підтримує навіть пошук на кшталт `Петр%`, доки індекс не створено з класом операторів `text_pattern_ops` [[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку]].
+
+Це можна виправити такими способами:
+* Для префіксних шаблонів у не-C локалі створюють індекс за допомогою команди `CREATE INDEX ON person (name text_pattern_ops)` [[Індекс і LIKE#Як виправити]].
+* Для пошуку підрядка в будь-якому місці підключають розширення `pg_trgm` і створюють GIN-індекс за допомогою команд `CREATE EXTENSION pg_trgm;` та `CREATE INDEX ON person USING gin (name gin_trgm_ops);` [[Індекс і LIKE#Як виправити]].
+
+[rag] LLM calls: 1, embedding calls: 1, time: 1.61 s
 
 ########## B | agent | Чому індекс не прискорив запит з LIKE і як це виправити?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 42, in main
-    state = run_agent(args.goal, tools, max_steps=args.max_steps)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/loop.py", line 64, in run_agent
-    decision = decide(state.goal, state.observations, state.step, max_steps)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/reasoning.py", line 91, in get_decision
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m19.465218163s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.8-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30439s'}]}}
+
+STEP 1
+  ACTION: search_knowledge {'query': 'індекс LIKE чому не працює оптимізація'}
+  DECISION: Шукаю інформацію про те, чому індекс не прискорює запити з оператором LIKE.
+  OBSERVATION: <fragment source="[[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку]]" path="Індекси/Індекс і LIKE. ... (1529 chars)
+
+STEP 2
+  ACTION: finish {'answer': "Індекс не прискорив запит із `LIKE`, якщо символ `%` стоїть на початку шаблону (наприклад, `'%енко'`), оскільки B-tree індекс впорядковує рядки за першими символами, і без відомого початку неможливо визначити діапазон ключів, що призводить до Seq Scan [[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку], [Індекс і LIKE#Індекс і LIKE]]. Іншою причиною може бути правило порівняння (collation), коли для префіксного пошуку в не-C локалях звичайний індекс не працює без класу операторів `text_pattern_ops` [[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку]].\n\nЯк це виправити:\n1. Для префіксних шаблонів у не-C локалі створюють індекс із класом операторів: `CREATE INDEX ON person (name text_pattern_ops);` [[Індекс і LIKE#Як виправити]].\n2. Для пошуку підрядка в будь-якому місці (`LIKE '%енко%'`) підключають розширення `pg_trgm` і створюють GIN-індекс: `CREATE EXTENSION pg_trgm; CREATE INDEX ON person USING gin (name gin_trgm_ops);` [[Індекс і LIKE#Як виправити]]. Слід враховувати, що триграмний GIN-індекс є більшим за B-tree і може уповільнювати операції вставки [[Індекс і LIKE#Ціна триграмного індексу]]."}
+  DECISION: Надано повну та аргументовану відповідь на основі знайдених заміток у базі знань.
+
+FINAL ANSWER:
+Індекс не прискорив запит із `LIKE`, якщо символ `%` стоїть на початку шаблону (наприклад, `'%енко'`), оскільки B-tree індекс впорядковує рядки за першими символами, і без відомого початку неможливо визначити діапазон ключів, що призводить до Seq Scan [[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку], [Індекс і LIKE#Індекс і LIKE]]. Іншою причиною може бути правило порівняння (collation), коли для префіксного пошуку в не-C локалях звичайний індекс не працює без класу операторів `text_pattern_ops` [[Індекс і LIKE#Чому індекс не прискорив LIKE з % на початку]].
+
+Як це виправити:
+1. Для префіксних шаблонів у не-C локалі створюють індекс із класом операторів: `CREATE INDEX ON person (name text_pattern_ops);` [[Індекс і LIKE#Як виправити]].
+2. Для пошуку підрядка в будь-якому місці (`LIKE '%енко%'`) підключають розширення `pg_trgm` і створюють GIN-індекс: `CREATE EXTENSION pg_trgm; CREATE INDEX ON person USING gin (name gin_trgm_ops);` [[Індекс і LIKE#Як виправити]]. Слід враховувати, що триграмний GIN-індекс є більшим за B-tree і може уповільнювати операції вставки [[Індекс і LIKE#Ціна триграмного індексу]].
+
+[agent] steps: 2, LLM calls: 2, embedding calls: 1, stop: finish, time: 6.24 s
+trace saved: traces/trace_20261217_004831.json
 
 ########## C | oneshot | Перелічи всі аномалії паралельного доступу з бази знань і поясни кожну
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 31, in main
-    print(one_shot_answer(args.goal))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 24, in one_shot_answer
-    response = get_client().models.generate_content(model=MODEL, contents=goal)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m13.22135632s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.8-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30433s'}]}}
+В управлінні базами даних **аномалії паралельного доступу (concurrency anomalies)** виникають тоді, коли кілька транзакцій виконуються одночасно (паралельно) і втручаються в роботу одна одної, що призводить до порушення цілісності даних. 
+
+Класична теорія баз даних (основана на стандартах ANSI SQL) виділяє кілька основних типів таких аномалій. Ось повний перелік із поясненнями:
+
+---
+
+### 1. Втрачене оновлення (Lost Update)
+* **Суть:** Дві транзакції читають одне й те саме значення, потім кожна змінює його на основі прочитаного, а потім записують назад. Остання транзакція перезаписує результат першої, внаслідок чого перша зміна «губиться».
+* **Приклад:** 
+  1. Транзакція А читає баланс рахунку: 100 грн.
+  2. Транзакція Б читає баланс рахунку: 100 грн.
+  3. Транзакція А знімає 10 грн і записує залишок: $100 - 10 = 90$ грн.
+  4. Транзакція Б додає 50 грн і записує залишок: $100 + 50 = 150$ грн.
+  * *Результат:* Гроші від Транзакції А зникли, бо Транзакція Б перезаписала баланс своєю сумою.
+
+### 2. «Брудне» читання (Dirty Read)
+* **Суть:** Транзакція читає дані, які були змінені іншою транзакцією, але ці дані **ще не зафіксовані** (не зроблено `COMMIT`). Якщо перша транзакція в результаті скасовується (`ROLLBACK`), то прочитані дані виявляються «фейковими».
+* **Приклад:**
+  1. Транзакція А змінює ціну товару зі 100 на 150 грн, але ще не зберегла (не зробила `COMMIT`).
+  2. Транзакція Б читає цю нову ціну (150 грн) і робить на її основі якісь розрахунки.
+  3. Транзакція А робить `ROLLBACK` через помилку, і ціна повертається до 100 грн.
+  * *Результат:* Транзакція Б базувала свої розрахунки на неіснуючих даних.
+
+### 3. Неповторюване читання (Non-repeatable Read)
+* **Суть:** Протягом однієї транзакції одне й те саме поле читається двічі. Але між цими читаннями **інша транзакція змінює** це поле і робить `COMMIT`. У результаті перша транзакція отримує різні значення в межах одного сеансу.
+* **Приклад:**
+  1. Транзакція А читає ціну товару: 100 грн.
+  2. Транзакція Б змінює ціну товару на 150 грн і робить `COMMIT`.
+  3. Транзакція А знову читає ціну того ж товару і бачить 150 грн.
+  * *Результат:* Одне й те саме запитання всередині однієї транзакції дало різні відповіді.
+
+### 4. Читання «привидів» (Phantom Read)
+* **Суть:** Схоже на неповторюване читання, але стосується не окремого рядка, а **набору рядків** (результату запиту з умовами `WHERE`). Транзакція робить вибірку за певним критерієм, а інша транзакція в цей час додає нові рядки (або видаляє), які підпадають під цей критерій. При повторному запиті з'являються нові «рядки-привиди».
+* **Приклад:**
+  1. Транзакція А запитує всіх співробітників із зарплатою > 1000 грн (отримує 5 записів).
+  2. Транзакція Б додає нового співробітника із зарплатою 1500 грн і робить `COMMIT`.
+  3. Транзакція А повторює той самий запит і отримує вже 6 записів.
+
+### 5. Аномалія читання з обмеженнями / Взаємозв'язані дані (Write Skew)
+* **Суть:** Складніша аномалія. Дві транзакції читають перетин набору даних, роблять висновки на основі якихось бізнес-правил (обмежень) і змінюють *різні* частини даних. Окремо кожна транзакція не порушує правил, але разом вони порушують глобальну інваріантність бази даних.
+* **Приклад:**
+  * *Правило:* Сума на двох пов'язаних рахулках не може бути від'ємною (на рахунку А = 500, на рахунку Б = 500).
+  * Транзакція А знімає 600 з рахунку А (перевіряє, що $500+500 - 600 = 400 > 0$, і дозволяє це).
+  * Транзакція Б знімає 600 з рахунку Б (перевіряє, що $500+500 - 600 = 400 > 0$, і дозволяє це).
+  * *Результат:* Обидві транзакції успішні, але загальний баланс став мінус 100, що порушує бізнес-логіку.
+
+### 6. Втрата зв'язку / Аномалія упередженого читання (Lost Update через Write Skew)
+* Хоча іноді виділяють специфічні варіації втрати оновлень у багатопотокових середовищах, сучасні класифікації (наприклад, у працях Бернстайна та стандарти SQL:1992/1999) зводять основний набір до перших чотирьох-п'яти пунктів.
+
+---
+
+### Як з цим борються СУБД?
+Щоб запобігти цим аномаліям, СУБД використовують **рівні ізоляції транзакцій** (Transaction Isolation Levels):
+1. **Read Uncommitted** (найслабший) — допускає майже всі аномалії, крім втрати оновлень.
+2. **Read Committed** — захищає від «брудного» читання.
+3. **Repeatable Read** — захищає від брудного та неповторюваного читання (а в деяких СУБД і від привидів).
+4. **Serializable** (найсуворіший) — повна ізоляція, транзакції виконуються так, ніби вони йдуть послідовно одна за одною, що повністю виключає будь-які аномалії ціною продуктивності.
+
+[one-shot] LLM calls: 1, time: 6.24 s
 
 ########## C | rag | Перелічи всі аномалії паралельного доступу з бази знань і поясни кожну
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 37, in main
-    print(rag_answer(args.goal, tools))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 33, in rag_answer
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m6.477067583s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30426s'}]}}
+Ось аномалії паралельного доступу з бази знань та їх пояснення:
+
+* **Втрачене оновлення (lost update):** дві транзакції читають значення, змінюють його і записують, і одна зміна перезаписує іншу [[Аномалії паралельного доступу#Втрачене оновлення і аномалія запису]].
+* **Аномалія спотвореного запису (write skew):** аномалія, яку описали Беренсон та ін. у 1995 році; вона можлива навіть на рівні знімків і усувається лише рівнем Serializable або явним блокуванням SELECT ... FOR UPDATE [[Аномалії паралельного доступу#Втрачене оновлення і аномалія запису]].
+* **Фантомне читання (phantom read):** транзакція T1 двічі виконує запит з умовою, а між ними транзакція T2 вставляє рядок, що задовольняє умову, через що другий результат містить «фантомний» рядок [[Аномалії паралельного доступу#Фантомне читання]].
+* **Неповторюване читання (non-repeatable read):** транзакція T1 двічі читає той самий рядок, а між читаннями транзакція T2 змінює його і фіксує, тому T1 отримує різні значення [[Аномалії паралельного доступу#Неповторюване читання]].
+
+[rag] LLM calls: 1, embedding calls: 1, time: 1.57 s
 
 ########## C | agent | Перелічи всі аномалії паралельного доступу з бази знань і поясни кожну
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 42, in main
-    state = run_agent(args.goal, tools, max_steps=args.max_steps)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/loop.py", line 64, in run_agent
-    decision = decide(state.goal, state.observations, state.step, max_steps)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/reasoning.py", line 91, in get_decision
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h27m0.097089693s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30420s'}]}}
+
+STEP 1
+  ACTION: search_knowledge {'query': 'аномалії паралельного доступу транзакцій'}
+  DECISION: Пошук інформації про аномалії паралельного доступу в базі знань.
+  OBSERVATION: <fragment source="[[Аномалії паралельного доступу#Аномалії паралельного доступу]]" path="Транзакції/Аномалії п ... (1445 chars)
+
+STEP 2
+  ACTION: read_note {'path': 'Транзакції/Аномалії паралельного доступу.md'}
+  DECISION: Прочитаю повну нотатку про аномалії паралельного доступу, щоб переконатися, що зібрано всі можливі аномалії без пропусків.
+  OBSERVATION: <note source="[[Аномалії паралельного доступу]]" path="Транзакції/Аномалії паралельного доступу.md" tags="тран ... (1259 chars)
+
+STEP 3
+  ACTION: finish {'answer': 'У базі знань виділено такі аномалії паралельного доступу та їх пояснення:\n\n1. **Брудне читання (dirty read)**: транзакція T1 читає зміну, яку T2 ще не зафіксувала. Якщо T2 виконає ROLLBACK, T1 працювала з даними, яких ніколи не існувало [[Аномалії паралельного доступу#Брудне читання]].\n2. **Неповторюване читання (non-repeatable read)**: T1 двічі читає той самий рядок, а між читаннями T2 змінює його і фіксує, тому T1 отримує різні значення [[Аномалії паралельного доступу#Неповторюване читання]].\n3. **Фантомне читання (phantom read)**: T1 двічі виконує запит з умовою, а між ними T2 вставляє рядок, що задовольняє умову, через що другий результат містить «фантомний» рядок [[Аномалії паралельного доступу#Фантомне читання]].\n4. **Втрачене оновлення (lost update)**: дві транзакції читають значення, змінюють його і записують, і одна зміна перезаписує іншу [[Аномалії паралельного доступу#Втрачене оновлення і аномалія запису]].\n5. **Спотворений запис (write skew)**: аномалія, яку описали Беренсон та ін. у 1995 році; вона можлива навіть на рівні знімків і усувається лише рівнем Serializable або явним блокуванням SELECT ... FOR UPDATE [[Аномалії паралельного доступу#Втрачене оновлення і аномалія запису]].'}
+  DECISION: Всі аномалії паралельного доступу та їх пояснення знайдено і задокументовано з нотатки.
+
+FINAL ANSWER:
+У базі знань виділено такі аномалії паралельного доступу та їх пояснення:
+
+1. **Брудне читання (dirty read)**: транзакція T1 читає зміну, яку T2 ще не зафіксувала. Якщо T2 виконає ROLLBACK, T1 працювала з даними, яких ніколи не існувало [[Аномалії паралельного доступу#Брудне читання]].
+2. **Неповторюване читання (non-repeatable read)**: T1 двічі читає той самий рядок, а між читаннями T2 змінює його і фіксує, тому T1 отримує різні значення [[Аномалії паралельного доступу#Неповторюване читання]].
+3. **Фантомне читання (phantom read)**: T1 двічі виконує запит з умовою, а між ними T2 вставляє рядок, що задовольняє умову, через що другий результат містить «фантомний» рядок [[Аномалії паралельного доступу#Фантомне читання]].
+4. **Втрачене оновлення (lost update)**: дві транзакції читають значення, змінюють його і записують, і одна зміна перезаписує іншу [[Аномалії паралельного доступу#Втрачене оновлення і аномалія запису]].
+5. **Спотворений запис (write skew)**: аномалія, яку описали Беренсон та ін. у 1995 році; вона можлива навіть на рівні знімків і усувається лише рівнем Serializable або явним блокуванням SELECT ... FOR UPDATE [[Аномалії паралельного доступу#Втрачене оновлення і аномалія запису]].
+
+[agent] steps: 3, LLM calls: 3, embedding calls: 1, stop: finish, time: 4.29 s
+trace saved: traces/trace_20261217_004901.json
 
 ########## D | oneshot | Як працює шардинг у MongoDB?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 31, in main
-    print(one_shot_answer(args.goal))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 24, in one_shot_answer
-    response = get_client().models.generate_content(model=MODEL, contents=goal)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h26m53.844158956s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30413s'}]}}
+**Шардинг (Sharding)** у MongoDB — це метод горизонтального масштаювання бази даних, який дозволяє розподіляти великі обсяги даних на кілька сервісів (серверів). Замість того, щоб зберігати всі дані на одному потужному і дорогому сервері, MongoDB розділяє їх і зберігає на базі кількох менших серверів (шардів).
+
+Це рішення використовується, коли база даних переростає ємність одного сервера (наприклад, за обсягом диска, оперативною пам'яттю чи навантаженням на CPU/IOPS).
+
+---
+
+### Основні компоненти кластера MongoDB
+
+Архітектура шардингу в MongoDB складається з трьох основних компонентів:
+
+1. **Шарди (Shards):**
+   * Це окремі сервери (або реплісет-набори серверів), на яких зберігається підмножина (частина) вашого набору даних (колекції).
+   * Кожен шард може бути самостійним РепліСет (Replica Set) для забезпечення високої доступності.
+
+2. **Маршрутизатори `mongos`:**
+   * Це інтерфейсний шар (проксі), з яким взаємодіє ваш додаток.
+   * `mongos` приймає запити від клієнта, визначає за допомогою каталогу метаданих, на якому шарді знаходяться потрібні дані, перенаправляє запит на відповідний шард, а потім збирає результати і повертає їх клієнту.
+   * Додаток «не знає», що дані розбиті; для нього `mongos` виглядає як звичайна база даних MongoDB.
+
+3. **Конфігураційні сервери (Config Servers):**
+   * Це спеціальний реплісет, який зберігає метадані та налаштування кластера.
+   * Метадані містять інформацію про те, як дані розподілені по шардах (так звану «капу» або карту чанків).
+   * Компонент `mongos` кешує цю інформацію і використовує її для маршрутизації запитів.
+
+---
+
+### Як відбувається розподіл даних?
+
+Щоб розбити дані, MongoDB використовує два основні механізми:
+
+#### 1. Ключ шардування (Shard Key)
+Ви повинні обрати одне або кілька полів у документі колекції, за якими буде відбуватися розподіл. Вибір ключа шардування є **найважливішим рішенням**, оскільки від нього залежить продуктивність усього кластера.
+* **Приклад:** Якщо у вас є колекція `users`, ключем шардування може бути поле `userId` або `country`.
+
+#### 2. Чанки (Chunks)
+MongoDB групує дані на основі діапазонів значень ключа шардування в так звані *чанки*.
+* За замовчуванням розмір одного чанку становить **64 МБ**.
+* Коли обсяг даних у чанку перевищує цей ліміт, MongoDB розбиває його на два менших чанки.
+* Збалансувальник (Balancer) — фоновий процес — стежить за рівномірністю розподілу чанків між шармами. Якщо на одному шарді забагато чанків, балансувальник переносить частину на інший шард.
+
+---
+
+### Стратегії шардування
+
+MongoDB підтримує дві основні стратегії розподілу даних за допомогою ключа:
+
+1. **Хешоване шардування (Hashed Sharding):**
+   * MongoDB обчислює хеш від значення ключа шардування (наприклад, MD5) і використовує його для розподілу даних.
+   * **Перевага:** Забезпечує рівномірний розподіл даних (good distribution), запобігає появі "гарячих точок" (hotspots), коли всі нові записи йдуть на один сервер.
+   * **Недолік:** Менш ефективно для запитів на діапазони (`$gt`, `$lt`), оскільки сусідні за значенням дані можуть опинитися на різних шардах.
+
+2. **Шардування за діапазонами (Range-Based Sharding):**
+   * Дані розподіляються на основі нехешованих значень ключа, розбиваючи їх на непересічні діапазони.
+   * **Перевага:** Дуже ефективно для запитів на діапазони, оскільки запити за конкретним регіоном (наприклад, дати від `2023-01-01` до `2023-06-01`) йдуть лише на ті шарди, де лежать ці дані.
+   * **Недолік:** Ризик створення «гарячих точок». Наприклад, якщо ключем є поточна дата/час, усі нові записи будуть йти лише на один шард, який відповідає поточному часу.
+
+---
+
+### Коли варто використовувати шардинг?
+
+* **Обсяг даних:** Коли ваша база даних перевищує ємність одного диска (наприклад, терабайти даних).
+* **Пам'ять (RAM):** Коли робочий набір даних (working set) не поміщається в оперативну пам'ять сервера, що призводить до частих звернень до повільного диска (disk swaps).
+* **Навантаження (IOPS/CPU):** Коли один сервер не справляється з кількістю операцій читання/запису на секунду (Throughput).
+
+### Чого робити НЕ варто:
+Не впроваджуйте шардинг «на виріст» для маленьких баз даних. Шардинг додає значної складності в адмініструванні, моніторингу та налаштуванні резервного копіювання. Починайте з вертикального масштабування (потужніший сервер) або оптимізації індексів і запитів, і лише за реальної потреби переходьте на шардинг.
+
+[one-shot] LLM calls: 1, time: 4.68 s
 
 ########## D | rag | Як працює шардинг у MongoDB?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 37, in main
-    print(rag_answer(args.goal, tools))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 33, in rag_answer
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h26m47.190051224s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30407s'}]}}
+База знань не містить інформації щодо цього питання.
+
+[rag] LLM calls: 1, embedding calls: 1, time: 1.04 s
 
 ########## D | agent | Як працює шардинг у MongoDB?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 42, in main
-    state = run_agent(args.goal, tools, max_steps=args.max_steps)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/loop.py", line 64, in run_agent
-    decision = decide(state.goal, state.observations, state.step, max_steps)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/reasoning.py", line 91, in get_decision
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h26m40.814301984s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.8-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30400s'}]}}
+
+STEP 1
+  ACTION: search_knowledge {'query': 'шардинг MongoDB'}
+  DECISION: Пошук інформації про роботу шардингу в MongoDB.
+  OBSERVATION: NOT_FOUND: no notes closer than 0.388 for query 'шардинг MongoDB' (best distance: 0.412). ... (89 chars)
+
+STEP 2
+  ACTION: search_knowledge {'query': 'sharding MongoDB'}
+  DECISION: Спробую виконати пошук за англомовним запитом, оскільки український не дав результатів.
+  OBSERVATION: NOT_FOUND: no notes closer than 0.388 for query 'sharding MongoDB' (best distance: 0.448). ... (90 chars)
+
+STEP 3
+  ACTION: finish {'answer': 'У моїй базі знань немає інформації про те, як працює шардинг у MongoDB.'}
+  DECISION: Пошук за ключовими словами не дав результатів, тому я завершую виконання.
+
+FINAL ANSWER:
+У моїй базі знань немає інформації про те, як працює шардинг у MongoDB.
+
+[agent] steps: 3, LLM calls: 3, embedding calls: 2, stop: finish, time: 2.66 s
+trace saved: traces/trace_20261217_004928.json
 
 ########## E | oneshot | Скільки разів наш сервіс повторює оплату після помилки серіалізації і з якими затримками?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 31, in main
-    print(one_shot_answer(args.goal))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 24, in one_shot_answer
-    response = get_client().models.generate_content(model=MODEL, contents=goal)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h26m34.648601134s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30394s'}]}}
+Будь ласка, вкажіть, про який саме сервіс, проєкт або систему йдеться. 
+
+Оскільки я є штучним інтелектом загального призначення, я не маю доступу до коду, внутрішньої документації чи конфігурацій вашого приватного або корпоративного сервісу. 
+
+Якщо ви надасте фрагмент коду (наприклад, конфігурацію ретраїв на кшталт Spring Retry, Polly, Celery тощо) або опис архітектури, я із задоволенням допоможу вам розібратися, скільки разів і з якими затримками налаштовано повторення.
+
+[one-shot] LLM calls: 1, time: 1.01 s
 
 ########## E | rag | Скільки разів наш сервіс повторює оплату після помилки серіалізації і з якими затримками?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 37, in main
-    print(rag_answer(args.goal, tools))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/baseline.py", line 33, in rag_answer
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h26m28.054287979s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.8-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30388s'}]}}
+Сервіс повторює транзакцію не більше 3 разів із затримкою 50, 100 і 200 мс [[Конвенції бази даних проєкту#Транзакції в платіжному модулі]].
+
+[rag] LLM calls: 1, embedding calls: 1, time: 1.01 s
 
 ########## E | agent | Скільки разів наш сервіс повторює оплату після помилки серіалізації і з якими затримками?
-Traceback (most recent call last):
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 52, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/main.py", line 42, in main
-    state = run_agent(args.goal, tools, max_steps=args.max_steps)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/loop.py", line 64, in run_agent
-    decision = decide(state.goal, state.observations, state.step, max_steps)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/agent/reasoning.py", line 91, in get_decision
-    response = get_client().models.generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6213, in generate_content
-    response = self._generate_content_with_continuation(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 6054, in _generate_content_with_continuation
-    response = self._generate_content(
-               ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/models.py", line 4582, in _generate_content
-    response = self._api_client.request(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2387, in request
-    response = self._request(http_request, http_options, stream=False)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2163, in _request
-    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 470, in __call__
-    do = self.iter(retry_state=retry_state)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 371, in iter
-    result = action(retry_state)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 413, in exc_check
-    raise retry_exc.reraise()
-          ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 184, in reraise
-    raise self.last_attempt.result()
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/tenacity/__init__.py", line 473, in __call__
-    result = fn(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/_api_client.py", line 2140, in _request_once
-    errors.APIError.raise_for_response(response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 187, in raise_for_response
-    cls.raise_error(response.status_code, response_json, response)
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/.venv/lib/python3.12/site-packages/google/genai/errors.py", line 216, in raise_error
-    raise ClientError(status_code, response_json, response)
-google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 8h26m21.721963687s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.8-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '30381s'}]}}
+
+STEP 1
+  ACTION: search_knowledge {'query': 'серіалізація повторення оплата затримки'}
+  DECISION: Пошук інформації про повторення оплати у разі помилки серіалізації.
+  OBSERVATION: <fragment source="[[Конвенції бази даних проєкту#Транзакції в платіжному модулі]]" path="Проєкт/Конвенції бази ... (1422 chars)
+
+STEP 2
+  ACTION: finish {'answer': 'Сервіс повторює оплату підписки при помилці серіалізації (код 40001) не більше 3 разів із затримками 50, 100 і 200 мс [[Конвенції бази даних проєкту#Транзакції в платіжному модулі]].'}
+  DECISION: Знайдено точну інформацію про кількість повторень та затримки в платіжному модулі.
+
+FINAL ANSWER:
+Сервіс повторює оплату підписки при помилці серіалізації (код 40001) не більше 3 разів із затримками 50, 100 і 200 мс [[Конвенції бази даних проєкту#Транзакції в платіжному модулі]].
+
+[agent] steps: 2, LLM calls: 2, embedding calls: 1, stop: finish, time: 3.75 s
+trace saved: traces/trace_20261217_004952.json

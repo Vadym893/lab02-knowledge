@@ -19,4 +19,4 @@ None  0.476  Який рецепт борщу?
 None  0.476  Як налаштувати Kubernetes Ingress?
 None  0.502  Хто виграв чемпіонат світу з футболу 2022 року?
 
-hit@4 = 1.0, MRR = 0.933, out-of-scope accepted at 0.45: 0
+hit@4 = 1.0, MRR = 0.933, out-of-scope accepted at 0.388: 0

@@ -1,11 +1,36 @@
 == 6. Перевірка посилань eval.citations для всіх трасувань
---- traces/*.json
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/eval/citations.py", line 34, in <module>
-    main()
-  File "/home/vadym/ai-agents/lab02-knowledge/kb-agent/eval/citations.py", line 27, in main
-    data = json.loads(open(sys.argv[1], encoding="utf-8").read())
-                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'traces/*.json'
+--- traces/trace_20261217_004801.json
+{
+  "cited": 2,
+  "valid": 2,
+  "invalid": [],
+  "grounded": true
+}
+--- traces/trace_20261217_004831.json
+{
+  "cited": 4,
+  "valid": 4,
+  "invalid": [],
+  "grounded": true
+}
+--- traces/trace_20261217_004901.json
+{
+  "cited": 5,
+  "valid": 5,
+  "invalid": [],
+  "grounded": true
+}
+--- traces/trace_20261217_004928.json
+{
+  "cited": 0,
+  "valid": 0,
+  "invalid": [],
+  "grounded": false
+}
+--- traces/trace_20261217_004952.json
+{
+  "cited": 1,
+  "valid": 1,
+  "invalid": [],
+  "grounded": true
+}
